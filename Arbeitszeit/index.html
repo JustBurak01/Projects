@@ -97,6 +97,10 @@ dd.tot{border-top:1px solid var(--line);padding-top:8px}dt.tot{border-top:1px so
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(124,92,255,.22);color:var(--acc2);margin-right:6px}
 .tag.vac{background:rgba(217,119,87,.22);color:#f0a283}.tag.minus{background:rgba(242,63,67,.2);color:var(--neg)}
 .it .tm{font-size:15px;font-variant-numeric:tabular-nums}.it .nt{font-size:14px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;align-items:start}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.lh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin:8px 0 4px}.lh h2{margin:0}.lh b{font-family:"Space Grotesk";font-size:22px;white-space:nowrap}
+.yf{background:var(--mist);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:14px;color:var(--mute)}.yf b{color:var(--ink)}
 .it .v{text-align:right;white-space:nowrap}.it .v b{display:block}.it .v span{font-size:13px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:600px){.kpis,.grid2{grid-template-columns:minmax(0,1fr)}form{grid-template-columns:minmax(0,1fr)}
@@ -124,9 +128,9 @@ dd.tot{border-top:1px solid var(--line);padding-top:8px}dt.tot{border-top:1px so
       <div class="big" id="kVac"></div>
       <div class="cells" id="cells" aria-hidden="true"></div>
       <div class="sub" id="kVacSub"></div>
+      <div class="note" id="note"></div>
     </div>
   </div>
-  <div class="note" id="note"></div>
   <div class="sync" id="sync" style="margin-top:12px"></div>
 </div></header>
 
@@ -149,9 +153,8 @@ dd.tot{border-top:1px solid var(--line);padding-top:8px}dt.tot{border-top:1px so
 <section id="v-eintraege">
   <div class="chips" id="fType"><button data-f="all">Alle</button><button data-f="ot">Überstunden</button><button data-f="vac">Urlaub</button></div>
   <div class="chips" id="fYear"><button data-y="year" id="fYearCur"></button><button data-y="all">Alle Jahre</button></div>
-  <div class="tot3" id="allTot"></div>
   <div id="allList"></div>
-  <p class="hint">Eintrag antippen, um ihn zu bearbeiten oder zu löschen.</p>
+  <p class="hint">Neben jedem Eintrag steht die laufende Summe. Eintrag antippen, um ihn zu bearbeiten oder zu löschen.</p>
 </section>
 
 <section id="v-ueberstunden">
@@ -306,26 +309,36 @@ function render(){
 let fT='all',fY='year';
 const MONF=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 function renderAll(){
- const run={};let acc=0;[...S.ot].sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id))).forEach(o=>{acc+= +o.hours;run[o.id]=acc});
- let it=[];if(fT!=='vac')S.ot.forEach(o=>it.push({k:o.hours<0?'minus':'plus',d:o.date,o}));if(fT!=='ot')S.vac.forEach(v=>it.push({k:'vac',d:v.from,o:v}));
- if(fY==='year')it=it.filter(x=>+x.d.slice(0,4)===year);
- it.sort((a,b)=>b.d.localeCompare(a.d));
+ const inF=d=>fY!=='year'||+d.slice(0,4)===year;
  $('fYearCur').textContent=`Nur ${year}`;
  document.querySelectorAll('#fType button').forEach(b=>b.classList.toggle('on',b.dataset.f===fT));
  document.querySelectorAll('#fYear button').forEach(b=>b.classList.toggle('on',b.dataset.y===fY));
- const oh=it.filter(x=>x.k!=='vac').reduce((a,x)=>a+ +x.o.hours,0),vd=it.filter(x=>x.k==='vac').reduce((a,x)=>a+ +x.o.days,0);
- $('allTot').innerHTML=`<div><b>${it.length}</b><span>Einträge</span></div><div><b>${sgn(oh)}</b><span>Std. Überstunden</span></div><div><b>${num(vd)}</b><span>Urlaubstage eingetragen</span></div>`;
- if(!it.length){$('allList').innerHTML='<div class="empty">Keine Einträge für diesen Filter.</div>';return}
- let h='',cur='';
- for(const x of it){const ym=x.d.slice(0,7);
-  if(ym!==cur){cur=ym;const mi=it.filter(y=>y.d.slice(0,7)===ym),mh=mi.filter(y=>y.k!=='vac').reduce((a,y)=>a+ +y.o.hours,0),mv=mi.filter(y=>y.k==='vac').reduce((a,y)=>a+ +y.o.days,0);
-   h+=`<div class="mh">${MONF[+ym.slice(5)-1]} ${ym.slice(0,4)}<span>${[mh?sgn(mh)+' Std.':'',mv?num(mv)+(mv===1?' Urlaubstag':' Urlaubstage'):''].filter(Boolean).join(' · ')}</span></div>`}
-  const dt=parseD(x.d),o=x.o;
-  if(x.k==='vac'){const rng=o.to&&o.to!==o.from?`${dmy(o.from)} – ${dmy(o.to)}`:(o.half?'Halber Tag':'Ganzer Tag');
-   h+=`<div class="it vac" data-k="vac" data-id="${esc(o.id)}" tabindex="0"><div class="d"><b>${pad(dt.getDate())}</b><span>${WD[dt.getDay()]}</span></div><div><div class="tm"><span class="tag vac">Urlaub</span>${esc(rng)}</div>${o.note?`<div class="nt">${esc(o.note)}</div>`:''}</div><div class="v"><b>${num(+o.days)} ${+o.days===1?'Tag':'Tage'}</b></div></div>`}
-  else{const tm=o.start&&o.end?`<span style="white-space:nowrap">${esc(o.start)}–${esc(o.end)}</span>`:'',sub=[o.start&&o.end?`${num(dur(o.start,o.end))} Std. anwesend`:'',esc(o.note)].filter(Boolean).join(' · ');
-   h+=`<div class="it ${x.k}" data-k="ot" data-id="${esc(o.id)}" tabindex="0"><div class="d"><b>${pad(dt.getDate())}</b><span>${WD[dt.getDay()]}</span></div><div><div class="tm"><span class="tag ${x.k==='minus'?'minus':''}">${x.k==='minus'?'Abbau':'Überstunden'}</span>${tm}</div>${sub?`<div class="nt">${sub}</div>`:''}</div><div class="v"><b class="${x.k==='minus'?'neg':'pos'}">${sgn(+o.hours)} Std.</b><span>Saldo ${num(run[o.id])}</span></div></div>`}}
- $('allList').innerHTML=h}
+ const row=(k,cls,id,d,tag,tagc,main,sub,val,valc,sum)=>{const dt=parseD(d);return `<div class="it ${cls}" data-k="${k}" data-id="${esc(id)}" tabindex="0"><div class="d"><b>${pad(dt.getDate())}</b><span>${WD[dt.getDay()]}</span></div><div><div class="tm"><span class="tag ${tagc}">${tag}</span>${main}</div>${sub?`<div class="nt">${sub}</div>`:''}</div><div class="v"><b class="${valc}">${val}</b><span>Summe ${sum}</span></div></div>`};
+ const mhead=(d,last)=>d.slice(0,7)!==last?`<div class="mh">${MONF[+d.slice(5,7)-1]} ${d.slice(0,4)}</div>`:'';
+ // Überstunden: älteste zuerst, daneben laufende Summe (Gesamtsaldo)
+ const all=[...S.ot].sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id)));
+ const run={};let acc=0;all.forEach(o=>{acc+= +o.hours;run[o.id]=acc});
+ const ots=all.filter(o=>inF(o.date)),otSum=ots.reduce((a,o)=>a+ +o.hours,0);
+ let h1=`<div class="lh"><h2>Überstunden</h2><b>${sgn(otSum)} Std.</b></div>`,last='';
+ if(!ots.length)h1+=`<div class="empty">Keine Überstunden${fY==='year'?' in '+year:''}.</div>`;
+ for(const o of ots){h1+=mhead(o.date,last);last=o.date.slice(0,7);const m=o.hours<0;
+  const tm=o.start&&o.end?`<span style="white-space:nowrap">${esc(o.start)}–${esc(o.end)}</span>`:'';
+  const sub=[o.start&&o.end?`${num(dur(o.start,o.end))} Std. anwesend`:'',esc(o.note)].filter(Boolean).join(' · ');
+  h1+=row('ot',m?'minus':'plus',o.id,o.date,m?'Abbau':'Überstunden',m?'minus':'',tm,sub,`${sgn(+o.hours)} Std.`,m?'neg':'pos',`${num(run[o.id])} Std.`)}
+ if(ots.length)h1+=`<div class="sum"><span>Summe${fY==='year'?' '+year:''}</span><span>${sgn(otSum)} Std.</span></div>`+(fY==='year'?`<div class="sum" style="border-top:0;padding-top:0"><span>Saldo gesamt</span><span>${num(acc)} Std.</span></div>`:'');
+ // Urlaub: älteste zuerst, Summe läuft je Jahr
+ const vs=S.vac.filter(v=>inF(v.from)).sort((a,b)=>a.from.localeCompare(b.from));const vrun={};let vy='',vacc=0;
+ vs.forEach(v=>{const y=v.from.slice(0,4);if(y!==vy){vy=y;vacc=0}vacc+= +v.days;vrun[v.id]=vacc});
+ const vSum=vs.reduce((a,v)=>a+ +v.days,0);const T=n=>`${num(n)} ${n===1?'Tag':'Tage'}`;
+ let h2=`<div class="lh"><h2>Urlaubstage</h2><b>${T(vSum)}</b></div>`;last='';
+ if(!vs.length)h2+=`<div class="empty">Kein Urlaub eingetragen${fY==='year'?' in '+year:''}.</div>`;
+ for(const v of vs){h2+=mhead(v.from,last);last=v.from.slice(0,7);
+  const rng=v.to&&v.to!==v.from?`${dmy(v.from)} – ${dmy(v.to)}`:(v.half?'Halber Tag':'Ganzer Tag');
+  h2+=row('vac','vac',v.id,v.from,'Urlaub','vac',esc(rng),esc(v.note),T(+v.days),'',T(vrun[v.id]))}
+ const ys=fY==='year'?[year]:[...new Set([...vs.map(v=>+v.from.slice(0,4)),...Object.keys(S.years).map(Number)])].sort();
+ h2+=ys.map(Y=>{const r=vac(Y);return `<div class="yf"><b>${Y}</b>: ${T(r.taken-r.adjust)} eingetragen${r.adjust?` + ${T(r.adjust)} ohne Eintrag`:''} = ${T(r.taken)} genommen von ${T(r.annual+r.carryIn)}${r.carryIn?` (inkl. ${T(r.carryIn)} Übertrag)`:''} · <b>Rest ${T(r.remaining+r.carryLeft)}</b></div>`}).join('');
+ $('allList').innerHTML=fT==='ot'?`<div>${h1}</div>`:fT==='vac'?`<div>${h2}</div>`:`<div>${h1}</div><div>${h2}</div>`;
+ $('allList').className=fT==='all'?'cols':''}
 $('fType').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fT=b.dataset.f;renderAll()}});
 $('fYear').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fY=b.dataset.y;renderAll()}});
 function openItem(el){const k=el.dataset.k,id=el.dataset.id,src=k==='vac'?S.vac.find(x=>x.id===id):S.ot.find(x=>x.id===id);if(!src)return;
