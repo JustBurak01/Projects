@@ -84,6 +84,20 @@ dd.tot{border-top:1px solid var(--line);padding-top:8px}dt.tot{border-top:1px so
 .toast.on{transform:translateX(-50%) translateY(0);visibility:visible}
 .toast button{background:none;border:0;color:var(--or);font:inherit;font-weight:700;min-height:40px;padding:0 10px;cursor:pointer}
 .sync{font-size:13px;opacity:.85}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chips button{font:inherit;font-size:15px;font-weight:600;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mute);cursor:pointer}
+.chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tot3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 8px}
+.tot3 div{background:var(--mist);border-radius:12px;padding:12px 14px}.tot3 b{display:block;font-family:"Space Grotesk";font-size:clamp(20px,5vw,26px);white-space:nowrap}.tot3 span{font-size:13px;color:var(--mute)}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin:22px 0 8px;font-family:"Space Grotesk";font-weight:700;font-size:18px}
+.mh span{font-family:Inter;font-weight:500;font-size:14px;color:var(--mute)}
+.it{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--mist);border-radius:12px;padding:10px 14px;margin-bottom:6px;cursor:pointer;border-left:4px solid var(--acc)}
+.it.vac{border-left-color:var(--or)}.it.minus{border-left-color:var(--neg)}.it:hover{background:var(--card)}
+.it .d{text-align:center;line-height:1.1}.it .d b{display:block;font-family:"Space Grotesk";font-size:24px}.it .d span{font-size:13px;color:var(--mute)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(124,92,255,.22);color:var(--acc2);margin-right:6px}
+.tag.vac{background:rgba(217,119,87,.22);color:#f0a283}.tag.minus{background:rgba(242,63,67,.2);color:var(--neg)}
+.it .tm{font-size:15px;font-variant-numeric:tabular-nums}.it .nt{font-size:14px;color:var(--mute)}
+.it .v{text-align:right;white-space:nowrap}.it .v b{display:block}.it .v span{font-size:13px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:600px){.kpis,.grid2{grid-template-columns:minmax(0,1fr)}form{grid-template-columns:minmax(0,1fr)}
  table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}
@@ -118,6 +132,7 @@ dd.tot{border-top:1px solid var(--line);padding-top:8px}dt.tot{border-top:1px so
 
 <nav id="nav">
   <a href="#uebersicht" data-v="uebersicht">Übersicht</a>
+  <a href="#eintraege" data-v="eintraege">Einträge</a>
   <a href="#ueberstunden" data-v="ueberstunden">Überstunden</a>
   <a href="#urlaub" data-v="urlaub">Urlaub</a>
   <a href="#einstellungen" data-v="einstellungen">Einstellungen</a>
@@ -129,6 +144,14 @@ dd.tot{border-top:1px solid var(--line);padding-top:8px}dt.tot{border-top:1px so
     <div><h2 id="barsTitle">Überstunden je Monat</h2><div class="bars" id="bars"></div></div>
     <div><h2 id="vacTitle">Urlaubskonto</h2><dl id="vacDl"></dl></div>
   </div>
+</section>
+
+<section id="v-eintraege">
+  <div class="chips" id="fType"><button data-f="all">Alle</button><button data-f="ot">Überstunden</button><button data-f="vac">Urlaub</button></div>
+  <div class="chips" id="fYear"><button data-y="year" id="fYearCur"></button><button data-y="all">Alle Jahre</button></div>
+  <div class="tot3" id="allTot"></div>
+  <div id="allList"></div>
+  <p class="hint">Eintrag antippen, um ihn zu bearbeiten oder zu löschen.</p>
 </section>
 
 <section id="v-ueberstunden">
@@ -269,6 +292,8 @@ function render(){
  $('vacListTitle').textContent=`Urlaub ${year}`;
  $('vacList').innerHTML=vs.length?`<table class="stack"><thead><tr><th>Zeitraum</th><th class="n">Tage</th><th>Notiz</th></tr></thead><tbody>${vs.map(x=>`<tr class="ed" data-id="${esc(x.id)}" tabindex="0"><td>${dmy(x.from)}${x.to&&x.to!==x.from?' – '+dmy(x.to):''}</td><td class="n">${num(+x.days)}</td><td>${esc(x.note)}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">Noch kein Urlaub in ${year} eingetragen.</div>`;
 
+ renderAll();
+
  // Einstellungen
  const c=S.years[year]||{};
  $('sAnnual').value=S.settings.annual;$('sTarget').value=S.settings.target;
@@ -276,6 +301,38 @@ function render(){
  $('sCarryWrap').hidden=year>vacYears();
  $('bk').value=JSON.stringify(S);
 }
+
+/* Alle Einträge: chronologisch, nach Monat gruppiert, mit laufendem Saldo */
+let fT='all',fY='year';
+const MONF=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+function renderAll(){
+ const run={};let acc=0;[...S.ot].sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id))).forEach(o=>{acc+= +o.hours;run[o.id]=acc});
+ let it=[];if(fT!=='vac')S.ot.forEach(o=>it.push({k:o.hours<0?'minus':'plus',d:o.date,o}));if(fT!=='ot')S.vac.forEach(v=>it.push({k:'vac',d:v.from,o:v}));
+ if(fY==='year')it=it.filter(x=>+x.d.slice(0,4)===year);
+ it.sort((a,b)=>b.d.localeCompare(a.d));
+ $('fYearCur').textContent=`Nur ${year}`;
+ document.querySelectorAll('#fType button').forEach(b=>b.classList.toggle('on',b.dataset.f===fT));
+ document.querySelectorAll('#fYear button').forEach(b=>b.classList.toggle('on',b.dataset.y===fY));
+ const oh=it.filter(x=>x.k!=='vac').reduce((a,x)=>a+ +x.o.hours,0),vd=it.filter(x=>x.k==='vac').reduce((a,x)=>a+ +x.o.days,0);
+ $('allTot').innerHTML=`<div><b>${it.length}</b><span>Einträge</span></div><div><b>${sgn(oh)}</b><span>Std. Überstunden</span></div><div><b>${num(vd)}</b><span>Urlaubstage eingetragen</span></div>`;
+ if(!it.length){$('allList').innerHTML='<div class="empty">Keine Einträge für diesen Filter.</div>';return}
+ let h='',cur='';
+ for(const x of it){const ym=x.d.slice(0,7);
+  if(ym!==cur){cur=ym;const mi=it.filter(y=>y.d.slice(0,7)===ym),mh=mi.filter(y=>y.k!=='vac').reduce((a,y)=>a+ +y.o.hours,0),mv=mi.filter(y=>y.k==='vac').reduce((a,y)=>a+ +y.o.days,0);
+   h+=`<div class="mh">${MONF[+ym.slice(5)-1]} ${ym.slice(0,4)}<span>${[mh?sgn(mh)+' Std.':'',mv?num(mv)+(mv===1?' Urlaubstag':' Urlaubstage'):''].filter(Boolean).join(' · ')}</span></div>`}
+  const dt=parseD(x.d),o=x.o;
+  if(x.k==='vac'){const rng=o.to&&o.to!==o.from?`${dmy(o.from)} – ${dmy(o.to)}`:(o.half?'Halber Tag':'Ganzer Tag');
+   h+=`<div class="it vac" data-k="vac" data-id="${esc(o.id)}" tabindex="0"><div class="d"><b>${pad(dt.getDate())}</b><span>${WD[dt.getDay()]}</span></div><div><div class="tm"><span class="tag vac">Urlaub</span>${esc(rng)}</div>${o.note?`<div class="nt">${esc(o.note)}</div>`:''}</div><div class="v"><b>${num(+o.days)} ${+o.days===1?'Tag':'Tage'}</b></div></div>`}
+  else{const tm=o.start&&o.end?`<span style="white-space:nowrap">${esc(o.start)}–${esc(o.end)}</span>`:'',sub=[o.start&&o.end?`${num(dur(o.start,o.end))} Std. anwesend`:'',esc(o.note)].filter(Boolean).join(' · ');
+   h+=`<div class="it ${x.k}" data-k="ot" data-id="${esc(o.id)}" tabindex="0"><div class="d"><b>${pad(dt.getDate())}</b><span>${WD[dt.getDay()]}</span></div><div><div class="tm"><span class="tag ${x.k==='minus'?'minus':''}">${x.k==='minus'?'Abbau':'Überstunden'}</span>${tm}</div>${sub?`<div class="nt">${sub}</div>`:''}</div><div class="v"><b class="${x.k==='minus'?'neg':'pos'}">${sgn(+o.hours)} Std.</b><span>Saldo ${num(run[o.id])}</span></div></div>`}}
+ $('allList').innerHTML=h}
+$('fType').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fT=b.dataset.f;renderAll()}});
+$('fYear').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fY=b.dataset.y;renderAll()}});
+function openItem(el){const k=el.dataset.k,id=el.dataset.id,src=k==='vac'?S.vac.find(x=>x.id===id):S.ot.find(x=>x.id===id);if(!src)return;
+ year=+(k==='vac'?src.from:src.date).slice(0,4);location.hash=k==='vac'?'urlaub':'ueberstunden';route();render();
+ const tr=[...document.querySelectorAll(`#${k==='vac'?'vacList':'otList'} tr.ed`)].find(r=>r.dataset.id===id);if(tr)tr.click()}
+$('allList').addEventListener('click',e=>{const el=e.target.closest('.it');if(el)openItem(el)});
+$('allList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.it'))openItem(e.target)});
 
 /* Überstunden-Formular */
 function otSuggest(){const d=dur($('oStart').value,$('oEnd').value),t=+S.settings.target||8;
@@ -325,7 +382,7 @@ $('bkImp').onclick=()=>{try{const o=norm(JSON.parse($('bk').value));commit('Date
 $('yPrev').onclick=()=>{year--;render()};$('yNext').onclick=()=>{year++;render()};
 
 /* Ansichten über #hash */
-const views=['uebersicht','ueberstunden','urlaub','einstellungen'];
+const views=['uebersicht','eintraege','ueberstunden','urlaub','einstellungen'];
 function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'uebersicht';
  views.forEach(x=>{$('v-'+x).classList.toggle('on',x===v)});document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
 addEventListener('hashchange',route);
