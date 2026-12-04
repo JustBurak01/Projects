@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Stundenkonto">
-<meta name="theme-color" content="#00a862">
+<meta name="theme-color" content="#5865f2">
 <title>Stundenkonto &amp; Urlaub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -14,12 +14,12 @@
 /* VOICE: ruhig, sachlich, wie ein gut geführtes Stundenkonto.
    IDEA: eine Stempelkarte – Salden oben, darunter die gestempelten Tage.
    PICTURE: zwei große Salden + 30 Urlaubsfelder + Monatsbalken der Überstunden.
-   COLOUR and TYPE: Weiß, Tinte #0b0b10, Signalgrün #00a862, Nebel #eafaf2; Space Grotesk + Inter.
+   COLOUR and TYPE: Gamer-Abend – Lila #9146ff, Blurple #5865f2, Akzent Orange #d97757, dunkles Grau #1e1f22; Space Grotesk + Inter.
    LAYOUT: Salden-Band in Vollbreite, dann Tabs mit Formular und Liste in einer Spalte. */
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e9f3ee);--mute:light-dark(#5d6168,#9fb2a8);
---line:light-dark(#e3e6e8,#1d2e25);--mist:light-dark(#eafaf2,#0d2419);--acc:#00a862;--acc2:light-dark(#008a50,#3fd08f);
---warn:light-dark(#b45309,#f6b26b);--neg:light-dark(#c2410c,#ff8a5c);--card:light-dark(#ffffff,#0b1a12)}
+--bg:light-dark(#f6f5fb,#1e1f22);--ink:light-dark(#1a1625,#f2f3f5);--mute:light-dark(#5e5a6e,#b5bac1);
+--line:light-dark(#e1def0,#3f4147);--mist:light-dark(#eeebfb,#2b2d31);--acc:#7c5cff;--acc2:light-dark(#6a3fe0,#b69bff);--or:#d97757;
+--warn:light-dark(#b45309,#f6b26b);--neg:light-dark(#d83c3e,#f57275);--card:light-dark(#ffffff,#313338)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
@@ -28,7 +28,7 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance;fo
 h2{font-size:22px;margin:0 0 12px;font-weight:700}
 .wrap{max-width:1000px;margin:0 auto}
 .band{padding:clamp(20px,4vw,44px) max(5vw,16px)}
-.top{background:var(--acc);color:#fff}
+.top{background:linear-gradient(135deg,#9146ff 0%,#5865f2 70%,#4752c4 100%);color:#fff}
 .top .row1{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .yr{display:flex;align-items:center;gap:4px;font-weight:600}
 .yr button{background:rgba(255,255,255,.18);color:#fff;border:0;width:44px;height:44px;border-radius:10px;font-size:20px;cursor:pointer}
@@ -46,12 +46,12 @@ h2{font-size:22px;margin:0 0 12px;font-weight:700}
 .note:empty{display:none}
 nav{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;padding:0 max(5vw,16px);position:sticky;top:0;background:var(--bg);z-index:5}
 nav a{flex:none;padding:14px 14px 12px;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
-nav a.on{color:var(--ink);border-color:var(--acc)}
+nav a.on{color:var(--ink);border-color:var(--or)}
 section{display:none}section.on{display:block}
 .bars{display:grid;gap:6px}
 .bar{display:grid;grid-template-columns:3.2em minmax(0,1fr) 4.5em;align-items:center;gap:10px;font-size:14px}
 .bar .tr{height:22px;background:var(--mist);border-radius:5px;overflow:hidden}
-.bar .fl{height:100%;background:var(--acc);border-radius:5px}
+.bar .fl{height:100%;background:linear-gradient(90deg,#9146ff,#5865f2);border-radius:5px}
 .bar .fl.n{background:var(--neg)}
 .bar b{text-align:right;font-weight:600;white-space:nowrap}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
@@ -62,7 +62,7 @@ label.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
 input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
 textarea{min-height:110px;font-family:ui-monospace,monospace;font-size:13px}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .btns{display:flex;gap:10px;flex-wrap:wrap}
 button.p,button.s{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:10px;cursor:pointer;border:0}
 button.p{background:var(--acc);color:#fff}
@@ -82,7 +82,7 @@ dt{color:var(--mute)}dd{margin:0;text-align:right;font-weight:600;white-space:no
 dd.tot{border-top:1px solid var(--line);padding-top:8px}dt.tot{border-top:1px solid var(--line);padding-top:8px;color:var(--ink);font-weight:600}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;align-items:center;gap:12px;transition:transform .25s,visibility .25s;visibility:hidden;z-index:20;max-width:calc(100vw - 24px)}
 .toast.on{transform:translateX(-50%) translateY(0);visibility:visible}
-.toast button{background:none;border:0;color:var(--acc);font:inherit;font-weight:700;min-height:40px;padding:0 10px;cursor:pointer}
+.toast button{background:none;border:0;color:var(--or);font:inherit;font-weight:700;min-height:40px;padding:0 10px;cursor:pointer}
 .sync{font-size:13px;opacity:.85}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:600px){.kpis,.grid2{grid-template-columns:minmax(0,1fr)}form{grid-template-columns:minmax(0,1fr)}
