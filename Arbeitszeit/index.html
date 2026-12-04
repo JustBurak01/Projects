@@ -7,6 +7,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Stundenkonto">
 <meta name="theme-color" content="#5865f2">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <title>Stundenkonto &amp; Urlaub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -402,6 +406,9 @@ addEventListener('hashchange',route);
 
 route();otReset();vacReset();render();
 setSync('Gespeichert auf diesem Gerät.');
+
+/* Als eigenständige App: Offline-Speicher aktivieren */
+if(!window.claude&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* Sync über Claude-Konto, falls verfügbar */
 if(window.claude&&typeof window.claude.use==='function'){
