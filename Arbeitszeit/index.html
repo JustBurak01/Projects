@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stundenkonto">
+<meta name="theme-color" content="#00a862">
+<title>Stundenkonto &amp; Urlaub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, sachlich, wie ein gut geführtes Stundenkonto.
+   IDEA: eine Stempelkarte – Salden oben, darunter die gestempelten Tage.
+   PICTURE: zwei große Salden + 30 Urlaubsfelder + Monatsbalken der Überstunden.
+   COLOUR and TYPE: Weiß, Tinte #0b0b10, Signalgrün #00a862, Nebel #eafaf2; Space Grotesk + Inter.
+   LAYOUT: Salden-Band in Vollbreite, dann Tabs mit Formular und Liste in einer Spalte. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e9f3ee);--mute:light-dark(#5d6168,#9fb2a8);
+--line:light-dark(#e3e6e8,#1d2e25);--mist:light-dark(#eafaf2,#0d2419);--acc:#00a862;--acc2:light-dark(#008a50,#3fd08f);
+--warn:light-dark(#b45309,#f6b26b);--neg:light-dark(#c2410c,#ff8a5c);--card:light-dark(#ffffff,#0b1a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0 0 12px;font-weight:700}
+.wrap{max-width:1000px;margin:0 auto}
+.band{padding:clamp(20px,4vw,44px) max(5vw,16px)}
+.top{background:var(--acc);color:#fff}
+.top .row1{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.yr{display:flex;align-items:center;gap:4px;font-weight:600}
+.yr button{background:rgba(255,255,255,.18);color:#fff;border:0;width:44px;height:44px;border-radius:10px;font-size:20px;cursor:pointer}
+.yr span{min-width:4ch;text-align:center;font-size:20px;font-family:"Space Grotesk"}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,4vw,48px);margin-top:24px}
+.kpi .lab{font-size:15px;opacity:.9}
+.big{font-size:clamp(44px,10vw,84px);line-height:1;font-weight:700;white-space:nowrap}
+.big small{font-size:.38em;font-weight:500;margin-left:.2em}
+.kpi .sub{font-size:14px;opacity:.92;margin-top:6px}
+.cells{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:4px;margin-top:14px;max-width:420px}
+.cell{aspect-ratio:1;border-radius:4px;border:1.5px solid rgba(255,255,255,.75)}
+.cell.t{background:#fff}.cell.h{background:linear-gradient(90deg,#fff 50%,transparent 50%)}
+.cell.c{border-style:dashed}
+.note{margin-top:20px;background:rgba(0,0,0,.16);border-radius:12px;padding:12px 14px;font-size:15px}
+.note:empty{display:none}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;padding:0 max(5vw,16px);position:sticky;top:0;background:var(--bg);z-index:5}
+nav a{flex:none;padding:14px 14px 12px;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+nav a.on{color:var(--ink);border-color:var(--acc)}
+section{display:none}section.on{display:block}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:3.2em minmax(0,1fr) 4.5em;align-items:center;gap:10px;font-size:14px}
+.bar .tr{height:22px;background:var(--mist);border-radius:5px;overflow:hidden}
+.bar .fl{height:100%;background:var(--acc);border-radius:5px}
+.bar .fl.n{background:var(--neg)}
+.bar b{text-align:right;font-weight:600;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;background:var(--mist);padding:18px;border-radius:14px;margin-bottom:22px}
+form .full{grid-column:1/-1}
+label{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--mute)}
+label.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:44px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+textarea{min-height:110px;font-family:ui-monospace,monospace;font-size:13px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+button.p,button.s{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:10px;cursor:pointer;border:0}
+button.p{background:var(--acc);color:#fff}
+button.s{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.x{background:none;border:0;color:var(--mute);cursor:pointer;min-width:44px;min-height:44px;font-size:18px}
+.hint{font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.ed{cursor:pointer}tr.ed:hover td{background:var(--mist)}
+.pos{color:var(--acc2);font-weight:600}.neg{color:var(--neg);font-weight:600}
+.empty{padding:24px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.sum{display:flex;justify-content:space-between;gap:12px;padding:12px 8px;font-weight:600;border-top:2px solid var(--ink);flex-wrap:wrap}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;margin:0}
+dt{color:var(--mute)}dd{margin:0;text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+dd.tot{border-top:1px solid var(--line);padding-top:8px}dt.tot{border-top:1px solid var(--line);padding-top:8px;color:var(--ink);font-weight:600}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;align-items:center;gap:12px;transition:transform .25s,visibility .25s;visibility:hidden;z-index:20;max-width:calc(100vw - 24px)}
+.toast.on{transform:translateX(-50%) translateY(0);visibility:visible}
+.toast button{background:none;border:0;color:var(--acc);font:inherit;font-weight:700;min-height:40px;padding:0 10px;cursor:pointer}
+.sync{font-size:13px;opacity:.85}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){.kpis,.grid2{grid-template-columns:minmax(0,1fr)}form{grid-template-columns:minmax(0,1fr)}
+ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}
+ .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}
+ .stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}
+ .stack td:empty{display:none}.stack td.n{text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <div class="row1">
+    <h1>Stundenkonto &amp; Urlaub</h1>
+    <div class="yr"><button id="yPrev" aria-label="Vorheriges Jahr">‹</button><span id="yLab"></span><button id="yNext" aria-label="Nächstes Jahr">›</button></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi">
+      <div class="lab">Überstunden-Saldo gesamt</div>
+      <div class="big" id="kOt"></div>
+      <div class="sub" id="kOtSub"></div>
+    </div>
+    <div class="kpi">
+      <div class="lab" id="kVacLab">Resturlaub</div>
+      <div class="big" id="kVac"></div>
+      <div class="cells" id="cells" aria-hidden="true"></div>
+      <div class="sub" id="kVacSub"></div>
+    </div>
+  </div>
+  <div class="note" id="note"></div>
+  <div class="sync" id="sync" style="margin-top:12px"></div>
+</div></header>
+
+<nav id="nav">
+  <a href="#uebersicht" data-v="uebersicht">Übersicht</a>
+  <a href="#ueberstunden" data-v="ueberstunden">Überstunden</a>
+  <a href="#urlaub" data-v="urlaub">Urlaub</a>
+  <a href="#einstellungen" data-v="einstellungen">Einstellungen</a>
+</nav>
+
+<main class="band"><div class="wrap">
+<section id="v-uebersicht">
+  <div class="grid2">
+    <div><h2 id="barsTitle">Überstunden je Monat</h2><div class="bars" id="bars"></div></div>
+    <div><h2 id="vacTitle">Urlaubskonto</h2><dl id="vacDl"></dl></div>
+  </div>
+</section>
+
+<section id="v-ueberstunden">
+  <form id="fOt" autocomplete="off">
+    <label>Art<select id="oType"><option value="plus">Überstunden gemacht</option><option value="minus">Überstunden abgebaut (Freizeitausgleich)</option></select></label>
+    <label>Datum<input type="date" id="oDate" required></label>
+    <label>Von<input type="time" id="oStart"></label>
+    <label>Bis<input type="time" id="oEnd"></label>
+    <label class="chk full"><input type="checkbox" id="oHalf"> Halber Tag (Urlaub) – Soll nur halbe Tagesstunden</label>
+    <label>Stunden<input type="number" id="oHours" step="0.25" min="0" inputmode="decimal" required></label>
+    <label>Notiz<input id="oNote" placeholder="z. B. Rechnungen"></label>
+    <div class="full hint" id="oHint"></div>
+    <div class="full btns"><button class="p" type="submit" id="oSave">Eintragen</button><button class="s" type="button" id="oCancel" hidden>Abbrechen</button><button class="s" type="button" id="oDel" hidden>Löschen</button></div>
+  </form>
+  <h2 id="otListTitle"></h2>
+  <div id="otList"></div>
+</section>
+
+<section id="v-urlaub">
+  <form id="fVac" autocomplete="off">
+    <label>Von<input type="date" id="vFrom" required></label>
+    <label>Bis<input type="date" id="vTo"></label>
+    <label class="chk full"><input type="checkbox" id="vHalf"> Halber Tag</label>
+    <label>Urlaubstage<input type="number" id="vDays" step="0.5" min="0" inputmode="decimal" required></label>
+    <label>Notiz<input id="vNote" placeholder="z. B. Sommerurlaub"></label>
+    <div class="full hint">Tage werden aus Mo–Fr berechnet. Fällt ein Feiertag hinein, die Zahl einfach anpassen.</div>
+    <div class="full btns"><button class="p" type="submit" id="vSave">Eintragen</button><button class="s" type="button" id="vCancel" hidden>Abbrechen</button><button class="s" type="button" id="vDel" hidden>Löschen</button></div>
+  </form>
+  <h2 id="vacListTitle"></h2>
+  <div id="vacList"></div>
+</section>
+
+<section id="v-einstellungen">
+  <div class="grid2">
+    <form id="fSet" style="align-content:start">
+      <h2 class="full">Allgemein</h2>
+      <label>Urlaubstage pro Jahr<input type="number" id="sAnnual" step="0.5" min="0"></label>
+      <label>Soll-Stunden pro Tag<input type="number" id="sTarget" step="0.25" min="0"></label>
+      <h2 class="full" id="sYearTitle" style="margin-top:8px"></h2>
+      <label class="full">Bereits genommene Urlaubstage ohne Einzeleintrag<input type="number" id="sAdjust" step="0.5" min="0"></label>
+      <label class="full" id="sCarryWrap">Übertrag aus dem Vorjahr (manuell)<input type="number" id="sCarry" step="0.5" min="0"></label>
+      <div class="full hint">Übertrag wird ab dem zweiten Jahr automatisch aus dem Resturlaub berechnet und verfällt am 31.03.</div>
+      <div class="full btns"><button class="p" type="submit">Speichern</button></div>
+    </form>
+    <div>
+      <h2>Datensicherung</h2>
+      <p class="hint">Daten kopieren und z. B. in Notizen sichern. Zum Wiederherstellen einfügen und „Importieren“ tippen.</p>
+      <textarea id="bk" aria-label="Sicherungsdaten"></textarea>
+      <div class="btns" style="margin-top:10px"><button class="s" id="bkCopy">Kopieren</button><button class="s" id="bkImp">Importieren</button></div>
+      <p class="hint" id="bkMsg"></p>
+    </div>
+  </div>
+</section>
+</div></main>
+
+<div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Rückgängig</button></div>
+
+<script>
+{
+const KEY='stundenkonto-v1';
+const SEED={settings:{annual:30,target:8},years:{},ot:[],vac:[]};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=n=>Number(n).toLocaleString('de-DE',{maximumFractionDigits:2});
+const sgn=n=>(n>0?'+':n<0?'−':'')+num(Math.abs(n));
+const dmy=iso=>{if(!iso)return'';const[y,m,d]=iso.split('-');return `${d}.${m}.${y}`};
+const pad=n=>String(n).padStart(2,'0');
+const todayIso=()=>{const t=new Date();return `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const parseD=iso=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d)};
+function workdays(a,b){if(!a)return 0;if(!b||b<a)b=a;let n=0;for(let d=parseD(a),e=parseD(b);d<=e;d.setDate(d.getDate()+1)){const w=d.getDay();if(w&&w<6)n++}return n}
+function dur(s,e){if(!s||!e)return null;const[a,b]=s.split(':').map(Number),[c,d]=e.split(':').map(Number);let m=(c*60+d)-(a*60+b);if(m<0)m+=1440;return m/60}
+
+let S=null,year=new Date().getFullYear(),undo=null,editOt=null,editVac=null;
+let doc=null,lastSaved='',saving=false,pending=false;
+function norm(o){o=o&&typeof o==='object'?o:{};return{settings:{annual:30,target:8,...(o.settings||{})},years:o.years||{},ot:Array.isArray(o.ot)?o.ot:[],vac:Array.isArray(o.vac)?o.vac:[]}}
+try{const r=localStorage.getItem(KEY);S=r?norm(JSON.parse(r)):null}catch(e){}
+if(!S)S=norm(JSON.parse(JSON.stringify(SEED)));
+
+function persist(){const str=JSON.stringify(S);try{localStorage.setItem(KEY,str)}catch(e){}
+ if(doc){lastSaved=str;if(saving){pending=true;return}saving=true;
+  doc.set({data:str,at:Date.now()}).then(()=>setSync('Gespeichert in deinem Claude-Konto – auf allen Geräten verfügbar.'),()=>setSync('Speichern online fehlgeschlagen – Daten liegen lokal auf diesem Gerät.'))
+   .finally(()=>{saving=false;if(pending){pending=false;persist()}})}}
+function commit(msg,fn){undo=JSON.stringify(S);fn();persist();render();toast(msg)}
+function setSync(t){$('sync').textContent=t}
+let tT;function toast(m){$('tMsg').textContent=m;$('toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('on'),5000)}
+$('tUndo').onclick=()=>{if(!undo)return;S=norm(JSON.parse(undo));undo=null;persist();render();$('toast').classList.remove('on')};
+
+/* Urlaubsrechnung: Übertrag aus Vorjahr wird bis 31.03. zuerst verbraucht, danach verfällt der Rest */
+function vacYears(){const ys=Object.keys(S.years).map(Number);S.vac.forEach(v=>ys.push(+v.from.slice(0,4)));return ys.length?Math.min(...ys):year}
+function vac(Y,memo={}){if(memo[Y])return memo[Y];const first=vacYears(),cfg=S.years[Y]||{},annual=+(cfg.annual??S.settings.annual);
+ const carryIn=Y<=first?+(cfg.carryIn||0):Math.max(0,vac(Y-1,memo).remaining);
+ const list=S.vac.filter(v=>+v.from.slice(0,4)===Y);const adjust=+(cfg.adjust||0);
+ const early=list.filter(v=>v.from<=`${Y}-03-31`).reduce((a,v)=>a+ +v.days,0);
+ const taken=list.reduce((a,v)=>a+ +v.days,0)+adjust;
+ const carryUsed=Math.min(carryIn,early);const expired=todayIso()>`${Y}-03-31`;
+ const carryLeft=expired?0:carryIn-carryUsed;const carryLost=expired?carryIn-carryUsed:0;
+ const fromNew=taken-carryUsed;const remaining=annual-fromNew;
+ return memo[Y]={Y,annual,carryIn,carryUsed,carryLeft,carryLost,adjust,taken,fromNew,remaining,list,expired}}
+
+function render(){
+ $('yLab').textContent=year;
+ const tot=S.ot.reduce((a,o)=>a+ +o.hours,0),inY=S.ot.filter(o=>+o.date.slice(0,4)===year),yTot=inY.reduce((a,o)=>a+ +o.hours,0);
+ $('kOt').innerHTML=esc(sgn(tot).replace(/^\+/,''))+'<small>Std.</small>';
+ $('kOtSub').textContent=`davon ${sgn(yTot)} Std. in ${year} · ${num(tot/(+S.settings.target||8))} Arbeitstage`;
+ const v=vac(year),avail=v.remaining+v.carryLeft;
+ $('kVacLab').textContent=`Resturlaub ${year}`;
+ $('kVac').innerHTML=esc(num(avail))+`<small>${avail===1?'Tag':'Tage'}</small>`;
+ const n=Math.ceil(v.annual);let used=Math.max(0,v.fromNew);
+ $('cells').innerHTML=Array.from({length:n},(_,i)=>{const f=used-i;return `<div class="cell ${f>=1?'t':f>=.5?'h':''}"></div>`}).join('')+
+  Array.from({length:Math.ceil(v.carryLeft)},()=>'<div class="cell c"></div>').join('');
+ $('kVacSub').textContent=`${num(Math.max(0,v.fromNew))} von ${num(v.annual)} genommen`+(v.carryIn?` · Übertrag ${num(v.carryIn)}`:'');
+ const nx=year+1,t=todayIso();let note='';
+ if(v.carryLeft>0)note=`${num(v.carryLeft)} Tag(e) Übertrag aus ${year-1} noch bis 31.03.${year} nehmen – danach verfallen sie.`;
+ else if(v.remaining>0&&t<=`${nx}-03-31`)note=`${num(v.remaining)} ${v.remaining===1?'Tag wird':'Tage werden'} nach ${nx} übertragen und ${v.remaining===1?'muss':'müssen'} bis 31.03.${nx} genommen werden.`;
+ if(v.remaining<0)note=`Achtung: ${num(-v.remaining)} Tag(e) mehr genommen als Anspruch.`;
+ $('note').textContent=note;
+
+ // Monatsbalken
+ const m=Array(12).fill(0);inY.forEach(o=>m[+o.date.slice(5,7)-1]+=+o.hours);const mx=Math.max(1,...m.map(Math.abs));
+ $('barsTitle').textContent=`Überstunden je Monat ${year}`;
+ $('bars').innerHTML=m.map((h,i)=>`<div class="bar"><span>${MON[i]}</span><div class="tr"><div class="fl ${h<0?'n':''}" style="width:${Math.abs(h)/mx*100}%"></div></div><b>${h?sgn(h):'–'}</b></div>`).join('');
+ $('vacTitle').textContent=`Urlaubskonto ${year}`;
+ $('vacDl').innerHTML=`<dt>Jahresanspruch</dt><dd>${num(v.annual)}</dd>
+  <dt>Übertrag aus ${year-1}</dt><dd>${num(v.carryIn)}</dd>
+  ${v.carryIn?`<dt>davon bis 31.03. genommen</dt><dd>${num(v.carryUsed)}</dd>${v.carryLost?`<dt>verfallen am 31.03.</dt><dd class="neg">−${num(v.carryLost)}</dd>`:''}`:''}
+  <dt>Eingetragener Urlaub</dt><dd>${num(v.taken-v.adjust)}</dd>
+  ${v.adjust?`<dt>Ohne Einzeleintrag genommen</dt><dd>${num(v.adjust)}</dd>`:''}
+  <dt class="tot">Noch verfügbar</dt><dd class="tot">${num(avail)}</dd>`;
+
+ // Listen
+ const ots=[...inY].sort((a,b)=>b.date.localeCompare(a.date));
+ $('otListTitle').textContent=`Einträge ${year}`;
+ $('otList').innerHTML=ots.length?`<table class="stack"><thead><tr><th>Datum</th><th>Zeit</th><th class="n">Stunden</th><th>Notiz</th></tr></thead><tbody>${ots.map(o=>`<tr class="ed" data-id="${esc(o.id)}" tabindex="0"><td>${dmy(o.date)}</td><td>${o.start&&o.end?esc(o.start)+'–'+esc(o.end):''}</td><td class="n ${o.hours<0?'neg':'pos'}">${sgn(+o.hours)}</td><td>${esc(o.note)}</td></tr>`).join('')}</tbody></table><div class="sum"><span>Summe ${year}</span><span>${sgn(yTot)} Std.</span></div>`:`<div class="empty">Keine Überstunden in ${year}. Oben den ersten Tag eintragen.</div>`;
+ const vs=[...v.list].sort((a,b)=>b.from.localeCompare(a.from));
+ $('vacListTitle').textContent=`Urlaub ${year}`;
+ $('vacList').innerHTML=vs.length?`<table class="stack"><thead><tr><th>Zeitraum</th><th class="n">Tage</th><th>Notiz</th></tr></thead><tbody>${vs.map(x=>`<tr class="ed" data-id="${esc(x.id)}" tabindex="0"><td>${dmy(x.from)}${x.to&&x.to!==x.from?' – '+dmy(x.to):''}</td><td class="n">${num(+x.days)}</td><td>${esc(x.note)}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">Noch kein Urlaub in ${year} eingetragen.</div>`;
+
+ // Einstellungen
+ const c=S.years[year]||{};
+ $('sAnnual').value=S.settings.annual;$('sTarget').value=S.settings.target;
+ $('sYearTitle').textContent=`Jahr ${year}`;$('sAdjust').value=c.adjust||0;$('sCarry').value=c.carryIn||0;
+ $('sCarryWrap').hidden=year>vacYears();
+ $('bk').value=JSON.stringify(S);
+}
+
+/* Überstunden-Formular */
+function otSuggest(){const d=dur($('oStart').value,$('oEnd').value),t=+S.settings.target||8;
+ if($('oType').value==='minus'){$('oHint').textContent=d!=null?`Abwesend ${num(d)} Std.`:'Abgebaute Stunden eintragen – werden vom Saldo abgezogen.';if(d!=null&&!$('oHours').dataset.man)$('oHours').value=d;return}
+ if(d==null){$('oHint').textContent=`Stunden = Anwesenheit − Soll (${num(t)} Std., halber Tag ${num(t/2)} Std.). Wert ist frei änderbar.`;return}
+ const soll=$('oHalf').checked?t/2:t,s=Math.max(0,d-soll);
+ $('oHint').textContent=`Anwesend ${num(d)} Std. − Soll ${num(soll)} Std. = ${num(s)} Std. Überstunden (änderbar, z. B. für Pausen).`;
+ if(!$('oHours').dataset.man)$('oHours').value=s}
+['oStart','oEnd','oHalf','oType'].forEach(i=>$(i).addEventListener('input',otSuggest));
+$('oHours').addEventListener('input',()=>$('oHours').dataset.man=1);
+function otReset(){editOt=null;$('fOt').reset();delete $('oHours').dataset.man;$('oDate').value=todayIso();$('oStart').value='09:00';
+ $('oSave').textContent='Eintragen';$('oCancel').hidden=$('oDel').hidden=true;otSuggest()}
+$('fOt').addEventListener('submit',e=>{e.preventDefault();const h=Math.abs(parseFloat(String($('oHours').value).replace(',','.')))||0;
+ const o={id:editOt||uid(),date:$('oDate').value,start:$('oStart').value,end:$('oEnd').value,half:$('oHalf').checked,hours:$('oType').value==='minus'?-h:h,note:$('oNote').value.trim()};
+ if(!o.date)return;const was=editOt;year=+o.date.slice(0,4);
+ commit(was?'Eintrag geändert':`${sgn(o.hours)} Std. eingetragen`,()=>{S.ot=S.ot.filter(x=>x.id!==o.id);S.ot.push(o)});otReset()});
+$('oCancel').onclick=otReset;
+$('oDel').onclick=()=>{const id=editOt;commit('Eintrag gelöscht',()=>S.ot=S.ot.filter(x=>x.id!==id));otReset()};
+$('otList').addEventListener('click',e=>{const tr=e.target.closest('tr.ed');if(!tr)return;const o=S.ot.find(x=>x.id===tr.dataset.id);if(!o)return;
+ editOt=o.id;$('oType').value=o.hours<0?'minus':'plus';$('oDate').value=o.date;$('oStart').value=o.start||'';$('oEnd').value=o.end||'';$('oHalf').checked=!!o.half;
+ $('oHours').value=Math.abs(o.hours);$('oHours').dataset.man=1;$('oNote').value=o.note||'';$('oSave').textContent='Änderung speichern';$('oCancel').hidden=$('oDel').hidden=false;otSuggest();
+ $('fOt').scrollIntoView({behavior:'smooth',block:'start'})});
+
+/* Urlaubs-Formular */
+function vacSuggest(){if($('vDays').dataset.man)return;const f=$('vFrom').value;if($('vHalf').checked){$('vDays').value=0.5;$('vTo').value=f;return}$('vDays').value=workdays(f,$('vTo').value)}
+['vFrom','vTo','vHalf'].forEach(i=>$(i).addEventListener('input',vacSuggest));
+$('vDays').addEventListener('input',()=>$('vDays').dataset.man=1);
+function vacReset(){editVac=null;$('fVac').reset();delete $('vDays').dataset.man;$('vFrom').value=todayIso();$('vSave').textContent='Eintragen';$('vCancel').hidden=$('vDel').hidden=true;vacSuggest()}
+$('fVac').addEventListener('submit',e=>{e.preventDefault();const f=$('vFrom').value;let t=$('vTo').value||f;if(t<f)t=f;
+ const x={id:editVac||uid(),from:f,to:t,half:$('vHalf').checked,days:parseFloat(String($('vDays').value).replace(',','.'))||0,note:$('vNote').value.trim()};
+ if(!f)return;const was=editVac;year=+f.slice(0,4);
+ commit(was?'Urlaub geändert':`${num(x.days)} Urlaubstag(e) eingetragen`,()=>{S.vac=S.vac.filter(y=>y.id!==x.id);S.vac.push(x)});vacReset()});
+$('vCancel').onclick=vacReset;
+$('vDel').onclick=()=>{const id=editVac;commit('Urlaub gelöscht',()=>S.vac=S.vac.filter(y=>y.id!==id));vacReset()};
+$('vacList').addEventListener('click',e=>{const tr=e.target.closest('tr.ed');if(!tr)return;const x=S.vac.find(y=>y.id===tr.dataset.id);if(!x)return;
+ editVac=x.id;$('vFrom').value=x.from;$('vTo').value=x.to||x.from;$('vHalf').checked=!!x.half;$('vDays').value=x.days;$('vDays').dataset.man=1;$('vNote').value=x.note||'';
+ $('vSave').textContent='Änderung speichern';$('vCancel').hidden=$('vDel').hidden=false;$('fVac').scrollIntoView({behavior:'smooth',block:'start'})});
+for(const l of ['otList','vacList'])$(l).addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr.ed'))e.target.click()});
+
+/* Einstellungen & Sicherung */
+$('fSet').addEventListener('submit',e=>{e.preventDefault();commit('Einstellungen gespeichert',()=>{
+ S.settings.annual=+$('sAnnual').value||0;S.settings.target=+$('sTarget').value||8;
+ const c=S.years[year]=S.years[year]||{};c.adjust=+$('sAdjust').value||0;if(!$('sCarryWrap').hidden)c.carryIn=+$('sCarry').value||0})});
+$('bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('bk').value);$('bkMsg').textContent='Kopiert.'}catch(e){$('bk').select();$('bkMsg').textContent='Text ist markiert – bitte manuell kopieren.'}};
+$('bkImp').onclick=()=>{try{const o=norm(JSON.parse($('bk').value));commit('Daten importiert',()=>S=o);$('bkMsg').textContent='Import erfolgreich.'}catch(e){$('bkMsg').textContent='Ungültige Daten – nichts geändert.'}};
+
+$('yPrev').onclick=()=>{year--;render()};$('yNext').onclick=()=>{year++;render()};
+
+/* Ansichten über #hash */
+const views=['uebersicht','ueberstunden','urlaub','einstellungen'];
+function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'uebersicht';
+ views.forEach(x=>{$('v-'+x).classList.toggle('on',x===v)});document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
+addEventListener('hashchange',route);
+
+route();otReset();vacReset();render();
+setSync('Gespeichert auf diesem Gerät.');
+
+/* Sync über Claude-Konto, falls verfügbar */
+if(window.claude&&typeof window.claude.use==='function'){
+ window.claude.use('db').then(db=>{if(!db)return;doc=db.doc('tracker/state');
+  const tm=setTimeout(()=>setSync('Online-Speicher antwortet nicht – Daten liegen lokal.'),10000);
+  doc.onSnapshot(snap=>{clearTimeout(tm);const ex=typeof snap?.exists==='function'?snap.exists():snap?.exists;const d=ex&&snap.data?snap.data():null;
+   if(d&&typeof d.data==='string'){if(d.data===lastSaved)return;try{S=norm(JSON.parse(d.data));lastSaved=d.data;try{localStorage.setItem(KEY,d.data)}catch(e){}render();setSync('Synchronisiert mit deinem Claude-Konto.')}catch(e){}}
+   else persist()},()=>{clearTimeout(tm);doc=null;setSync('Online-Speicher nicht verfügbar – Daten liegen lokal auf diesem Gerät.')})
+ }).catch(()=>{})}
+}
+</script>
+</body>
+</html>
